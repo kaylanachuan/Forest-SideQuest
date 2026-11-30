@@ -45,13 +45,24 @@ function loadLevel(name)
     narrator:bindNPC(myNPC, char, lvl.npc.knot)
 end
 
-gameState = "playing"
+gameState = "menu"
+maxHealth = 100
+health = 100
+
+function takeDamage(amount)
+    health = math.max(0, health - amount)
+
+    if health <= 0 then
+        triggerGameOver()
+    end
+end
 
 function triggerGameOver()
     gameState = "gameover"
 end
 
 function restartGame()
+    health = maxHealth
     gameState = "playing"
     loadLevel("forestEntrance")
 end
@@ -115,7 +126,7 @@ function findNearbyNPC()
 end
 
 function love.update(dt)
-    if gameState == "gameover" then return end
+    if gameState ~= "playing" then return end
     local dialogueOpen = narrator:isOpen()
 
     -- Freeze the player while a dialog is on screen so the conversation feels
@@ -156,7 +167,11 @@ function love.update(dt)
         for _, e in ipairs(currentLevel.exits) do
             if player.x > e.x and player.x < e.x + e.w
                and player.y > e.y and player.y < e.y + e.h then
-                loadLevel(e.to)
+                if e.gameover then
+                    triggerGameOver()
+                elseif e.to then
+                    loadLevel(e.to)
+                end
                 break
             end
         end
@@ -208,7 +223,42 @@ function drawInteractPrompt(npc)
     love.graphics.pop()
 end
 
+function drawHealthBar()
+    local x = 20
+    local y = 20
+    local width = 200
+    local height = 25
+
+    -- Black background
+    love.graphics.setColor(0, 0, 0)
+    love.graphics.rectangle("fill", x - 2, y - 2, width + 4, height + 4)
+
+    -- Dark red empty bar
+    love.graphics.setColor(0.4, 0.1, 0.1)
+    love.graphics.rectangle("fill", x, y, width, height)
+
+    -- Green remaining health
+    love.graphics.setColor(0.2, 0.8, 0.3)
+    love.graphics.rectangle("fill", x, y, width * (health / maxHealth), height)
+
+    -- Health text
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print("HP: " .. health .. "/" .. maxHealth, x + 5, y + 4)
+end
+
 function love.draw()
+    if gameState == "menu" then
+        local w, h = love.graphics.getDimensions()
+
+        love.graphics.setColor(0.08, 0.2, 0.12)
+        love.graphics.rectangle("fill", 0, 0, w, h)
+
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.printf("FOREST SIDEQUEST", 0, h / 2 - 100, w, "center")
+        love.graphics.printf("Press ENTER to Start", 0, h / 2, w, "center")
+        love.graphics.printf("Press ESC to Quit", 0, h / 2 + 40, w, "center")
+        return
+    end
     cam:attach()
      gameMap:drawLayer(gameMap.layers["Ground"])
      gameMap:drawLayer(gameMap.layers["Trees"])
@@ -230,6 +280,9 @@ function love.draw()
  
      -- Dialogue UI is drawn last so it sits on top of everything.
      narrator:draw()
+     if gameState == "playing" then
+        drawHealthBar()
+     end
 
      if gameState == "gameover" then
         local w, h = love.graphics.getDimensions()
@@ -242,6 +295,14 @@ function love.draw()
  end
 
 function love.keypressed(key)
+    if gameState == "menu" then
+        if key == "return" then
+            restartGame()
+        elseif key == "escape" then
+            love.event.quit()
+        end
+        return
+    end
     if key == "escape" then
         love.event.quit()
     end

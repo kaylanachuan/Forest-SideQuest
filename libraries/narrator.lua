@@ -137,11 +137,22 @@ function narrator:_pump(state)
         local batch = story:continue()
         for _, paragraph in ipairs(batch) do
             local text = paragraph.text or ""
+            -- Detect Big Red's wrong answer
+            if text:find("WRONG! This riddle is so easy", 1, true) then
+                takeDamage(25)
+            end
             if text:find("@@GAMEOVER@@", 1, true) then
                 state.gameOver = true
-                text = (text:gsub("@@GAMEOVER@@", ""))
-                text = (text:gsub("%s+$", ""))
+                text = text:gsub("@@GAMEOVER@@", "")
             end
+            
+            -- Damage from incorrect dialogue choices
+            local damage = text:match("@@DAMAGE:(%d+)@@")
+            if damage then
+                takeDamage(tonumber(damage))
+                text = text:gsub("@@DAMAGE:%d+@@", "")
+            end
+            text = text:gsub("^%s+", ""):gsub("%s+$", "")
             if text ~= "" then
                 table.insert(lines, text)
             end
@@ -177,11 +188,15 @@ function narrator:_pump(state)
         -- Story is going to end after the player advances through `lines`.
         -- Mark the speaker free again once the dialog box closes.
         config.oncomplete = function()
-            if state.npc then state.npc.isTalking = false end
-            if state.gameOver then triggerGameOver() end
-        end
+    if state.npc then state.npc.isTalking = false end
 
-        if #lines == 0 then
+    if state.gameOver then
+        health = 0
+        triggerGameOver()
+    end
+end
+
+if #lines == 0 then
             -- Nothing left at all (e.g. story:choose led straight to END).
             if state.npc then state.npc.isTalking = false end
             return
