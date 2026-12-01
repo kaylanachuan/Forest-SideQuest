@@ -137,21 +137,31 @@ function narrator:_pump(state)
         local batch = story:continue()
         for _, paragraph in ipairs(batch) do
             local text = paragraph.text or ""
+
             -- Detect Big Red's wrong answer
             if text:find("WRONG! This riddle is so easy", 1, true) then
                 takeDamage(25)
             end
+
             if text:find("@@GAMEOVER@@", 1, true) then
                 state.gameOver = true
                 text = text:gsub("@@GAMEOVER@@", "")
             end
-            
+
             -- Damage from incorrect dialogue choices
             local damage = text:match("@@DAMAGE:(%d+)@@")
             if damage then
                 takeDamage(tonumber(damage))
                 text = text:gsub("@@DAMAGE:%d+@@", "")
             end
+
+            -- Level change after the conversation ends
+            local target = text:match("@@LEVEL:(%w+)@@")
+            if target then
+                state.nextLevel = target
+                text = text:gsub("@@LEVEL:%w+@@", "")
+            end
+
             text = text:gsub("^%s+", ""):gsub("%s+$", "")
             if text ~= "" then
                 table.insert(lines, text)
@@ -165,7 +175,6 @@ function narrator:_pump(state)
     end
 
     if story:can_choose() then
-        -- Build a Talkies options array. Each entry is { label, callback }.
         local choices = story:get_choices()
         local options = {}
         for i, choice in ipairs(choices) do
@@ -179,26 +188,25 @@ function narrator:_pump(state)
         end
         config.options = options
 
-        -- If the author wrote choices with no preceding paragraph, give the
-        -- player something to read so the option list has somewhere to live.
         if #lines == 0 then
             lines = { "..." }
         end
     else
-        -- Story is going to end after the player advances through `lines`.
-        -- Mark the speaker free again once the dialog box closes.
         config.oncomplete = function()
-    if state.npc then state.npc.isTalking = false end
-
-    if state.gameOver then
-        health = 0
-        triggerGameOver()
-    end
-end
-
-if #lines == 0 then
-            -- Nothing left at all (e.g. story:choose led straight to END).
             if state.npc then state.npc.isTalking = false end
+
+            if state.gameOver then
+                health = 0
+                triggerGameOver()
+            elseif state.nextLevel then
+                loadLevel(state.nextLevel)
+            end
+        end
+
+        if #lines == 0 then
+            -- Nothing left to say, but still honor any pending level change.
+            if state.npc then state.npc.isTalking = false end
+            if state.nextLevel then loadLevel(state.nextLevel) end
             return
         end
     end

@@ -10,7 +10,7 @@ levels = {
     witchHouse = {
         map = 'maps/witchHouse.lua',
         spawn = {x = 65, y = 940},
-        npc = {name = "Witch", x = 905, y = 915, knot = "WitchDialogue"},
+        npc = {name = "Witch", x = 905, y = 915, knot = "WitchDialogue", avatar = "sprites/witch.jpg"},
         exits = {
             {x = 1880, y = 950, w = 500, h = 500, to = "bigRed"}
             },
@@ -18,7 +18,7 @@ levels = {
     bigRed = {
         map = 'maps/bigRed.lua',
         spawn = {x = 65, y = 940},
-        npc = {name = "BigRed", x = 1250, y = 920, knot = "BigRedDialogue"},
+        npc = {name = "BigRed", x = 1250, y = 920, knot = "BigRedDialogue", avatar = "sprites/bigred.jpg"},
         exits = {
             {x = 1845, y = 1120, w = 500, h = 500, gameover = true},
             {x = 1855, y = 660, w = 500, h = 500, to = "flowerField"},
@@ -27,10 +27,17 @@ levels = {
     flowerField = {
         map = 'maps/flowerField.lua',
         spawn = {x = 65, y = 940},
-        npc = {name = "Mimic", x = 1180, y = 915, knot = "MimicDialogue"},
+        npc = {name = "???", x = 1180, y = 915, knot = "MimicDialogue"},
         exits = {},
     },
+    ending = {
+        map = 'maps/forestEnding.lua',
+        spawn = {x = 400, y = 200},
+        npc = {name = "Narrator", x = 500, y = 200, knot = "Ending"},
+        exits = {},
+    }
 }
+
 
 function loadLevel(name)
     local lvl = levels[name]
@@ -41,7 +48,7 @@ function loadLevel(name)
 
     narrator._boundNPCs = {}  -- forget the previous level's NPCs
     myNPC = NPC.new('sprites/player-sheet.png', lvl.npc.x, lvl.npc.y, 0, 0)
-    local char = narrator:newCharacter(lvl.npc.name, nil)
+    local char = narrator:newCharacter(lvl.npc.name, lvl.npc.avatar)
     narrator:bindNPC(myNPC, char, lvl.npc.knot)
 end
 
