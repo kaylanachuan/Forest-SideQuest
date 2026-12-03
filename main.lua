@@ -4,7 +4,7 @@ levels = {
         spawn = {x = 400, y = 200},
         npc = {name = "Best Friend", x = 500, y = 200, knot = "opening"},
         exits = {
-            {x = 1850, y = 935, w = 300, h = 300, to = "witchHouse"},
+            {x = 1850, y = 935, w = 300, h = 300, to = "witchHouse", requiresTalk = true},
         },
     },
     witchHouse = {
@@ -12,7 +12,7 @@ levels = {
         spawn = {x = 65, y = 940},
         npc = {name = "Witch", x = 905, y = 915, knot = "WitchDialogue", avatar = "sprites/witch.jpg"},
         exits = {
-            {x = 1880, y = 950, w = 500, h = 500, to = "bigRed"}
+            {x = 1880, y = 950, w = 500, h = 500, to = "bigRed", requiresTalk = true}
             },
     },
     bigRed = {
@@ -21,7 +21,7 @@ levels = {
         npc = {name = "BigRed", x = 1250, y = 920, knot = "BigRedDialogue", avatar = "sprites/bigred.jpg"},
         exits = {
             {x = 1845, y = 1120, w = 500, h = 500, gameover = true},
-            {x = 1855, y = 660, w = 500, h = 500, to = "flowerField"},
+            {x = 1855, y = 660, w = 500, h = 500, to = "flowerField", requiresTalk = true},
         },
     },
     flowerField = {
@@ -42,6 +42,7 @@ levels = {
 function loadLevel(name)
     local lvl = levels[name]
     currentLevel = lvl
+    hasTalked = false
     gameMap = sti(lvl.map)
 
     player.x, player.y = lvl.spawn.x, lvl.spawn.y
@@ -174,9 +175,11 @@ function love.update(dt)
         for _, e in ipairs(currentLevel.exits) do
             if player.x > e.x and player.x < e.x + e.w
                and player.y > e.y and player.y < e.y + e.h then
-                if e.gameover then
+                if e.requiresTalk and not hasTalked then
+                    -- blocked until the conversation is finished
+                elseif e.gameover then
                     triggerGameOver()
-                elseif e.to then
+                else
                     loadLevel(e.to)
                 end
                 break
@@ -330,7 +333,7 @@ function love.keypressed(key)
         end
     else
         -- Outside a dialog: E starts a conversation with the closest NPC.
-        if key == "e" then
+        if key == "e" and nearbyNPC then
             narrator:startScript(myNPC)
         end
     end

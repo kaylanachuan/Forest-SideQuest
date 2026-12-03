@@ -194,6 +194,7 @@ function narrator:_pump(state)
     else
         config.oncomplete = function()
             if state.npc then state.npc.isTalking = false end
+            hasTalked = true
 
             if state.gameOver then
                 health = 0
@@ -206,6 +207,7 @@ function narrator:_pump(state)
         if #lines == 0 then
             -- Nothing left to say, but still honor any pending level change.
             if state.npc then state.npc.isTalking = false end
+            hasTalked = true
             if state.nextLevel then loadLevel(state.nextLevel) end
             return
         end
